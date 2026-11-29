@@ -87,6 +87,10 @@ mu_ensure_submodule("ThirdParty/SDL"
 if(MU_SDL_SHARED)
   set(SDL_SHARED ON CACHE BOOL "" FORCE)
   set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+  if(MSVC)
+    # Keep standard VC CRT and /GS stack cookies enabled on Windows SDL3.dll.
+    set(SDL_LIBC ON CACHE BOOL "" FORCE)
+  endif()
 else()
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
   set(SDL_STATIC ON CACHE BOOL "" FORCE)
@@ -123,6 +127,16 @@ else()
   add_subdirectory(ThirdParty/SDL EXCLUDE_FROM_ALL)
 endif()
 unset(CMAKE_POLICY_DEFAULT_CMP0219)
+if(MSVC AND TARGET SDL3-shared)
+  target_link_options(SDL3-shared PRIVATE
+    $<$<CONFIG:Release>:/RELEASE>
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+    $<$<CONFIG:Release>:/GUARD:CF>
+    $<$<CONFIG:Release>:/CETCOMPAT>
+    $<$<CONFIG:Release>:/PDBALTPATH:SDL3.pdb>
+  )
+endif()
 set(_saved_BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS}")
 set(BUILD_SHARED_LIBS OFF)
 FetchContent_MakeAvailable(SDL3_ttf)
@@ -514,8 +528,17 @@ if (MSVC)
   # Main.pdb so a Release crash dump can be symbolized (see there for why).
   # /MAP also emits a plain-text RVA-to-function listing, much faster to grep
   # for a WER crash offset than pulling symbols out of the PDB.
+  # /DEBUG disables /OPT:REF and /OPT:ICF unless specified explicitly; pass
+  # them along with /GUARD:CF, /CETCOMPAT, /RELEASE, and /PDBALTPATH so the
+  # shipped Release executable is optimized, hardened, and free of local paths.
   target_link_options(Main PRIVATE
     $<$<CONFIG:Release>:/DEBUG>
+    $<$<CONFIG:Release>:/RELEASE>
+    $<$<CONFIG:Release>:/OPT:REF>
+    $<$<CONFIG:Release>:/OPT:ICF>
+    $<$<CONFIG:Release>:/GUARD:CF>
+    $<$<CONFIG:Release>:/CETCOMPAT>
+    $<$<CONFIG:Release>:/PDBALTPATH:Main.pdb>
     $<$<CONFIG:Release>:/MAP:$<TARGET_FILE_DIR:Main>/Main.map>
   )
 endif()
@@ -567,6 +590,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
   enable_language(RC)
   target_sources(Main PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/source/App/Platform/Windows/resource.rc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/source/App/Platform/Windows/app.manifest"
   )
 endif()
 

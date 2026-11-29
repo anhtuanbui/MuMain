@@ -11,8 +11,13 @@ set(MU_TARGET_ADAPTERS
   "Core/Utilities/Adapters/CpuUsageWin32.cpp"
   "Render/Renderer/Adapters/GpuDevicePreferVulkan.cpp"
   "Core/Utilities/Log/Adapters/LogSinksNone.cpp")
+# Ship SDL3 as a separate DLL on Windows so Main.exe does not statically inherit SDL3's internal
+# Win32 hook/process imports (SetWindowsHookExW, CreateProcessW, GetAsyncKeyState) alongside its
+# own networking/crypto imports.
+set(MU_SDL_SHARED ON)
+
 set(MU_TARGET_DEPENDENCIES OpenSSL CURL Cryptopp TurboJPEG)
-set(MU_TARGET_SYSTEM_LIBRARIES imm32 vfw32 dxguid winmm ws2_32 version shlwapi crypt32)
+set(MU_TARGET_SYSTEM_LIBRARIES imm32 vfw32 dxguid winmm ws2_32 version shlwapi)
 if(CMAKE_CXX_COMPILER MATCHES "mingw32")
   list(APPEND MU_TARGET_SYSTEM_LIBRARIES gdi32 user32 ole32 oleaut32 uuid comdlg32 advapi32)
 endif()

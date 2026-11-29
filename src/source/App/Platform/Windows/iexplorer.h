@@ -3,16 +3,18 @@
 
 #pragma once
 
+#include "Core/Utilities/StringUtils.h"
+#include <SDL3/SDL_misc.h>
+#include <string>
+
 namespace leaf {
-    /* Open URL for default web-browser    */
-    /* This function return process handle */
+    /* Open URL in the default web browser via SDL3 (avoids direct ShellExecuteW import in Main.exe). */
     inline bool OpenExplorer(const std::wstring& url)
     {
-        // SW_SHOW
-		INT_PTR result = (INT_PTR)ShellExecute(NULL, L"open", url.c_str(), NULL, NULL, SW_NORMAL);
-		if (result > 32)
-            return true;
-        return false;
+        if (url.empty())
+            return false;
+        const std::string utf8Url = StringUtils::WideToNarrow(url.c_str());
+        return SDL_OpenURL(utf8Url.c_str());
     }
 }
 

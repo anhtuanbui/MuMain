@@ -62,11 +62,6 @@ bool         MouseMButtonPush;
 int          MouseWheel;
 DWORD		 MouseRButtonPress = 0;
 
-void OpenExploper(wchar_t* Name, wchar_t* para)
-{
-    ShellExecute(NULL, L"open", Name, para, L"", SW_SHOW);
-}
-
 bool GrabEnable = false;
 wchar_t GrabFileName[MAX_PATH];
 int  GrabScreen = 0;
